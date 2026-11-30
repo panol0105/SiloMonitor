@@ -207,6 +207,19 @@
   .bal-tools select { font: inherit; font-size: .93rem; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 2rem; padding: .45rem 1rem; max-width: 18rem; }
   .bal-chart { height: clamp(260px, 42vh, 520px); }
   .mk .v.small { font-size: 1.3rem; padding: .3rem 0; }
+  /* Info-Erklärung */
+  #pMat { position: relative; }
+  button.info { width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1px solid #cfd4da; background: #fff; color: var(--text-2); font: italic 700 .75rem Georgia, serif; cursor: pointer; line-height: 1; padding: 0; }
+  button.info:hover, button.info.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .infolink { color: var(--primary); cursor: pointer; text-decoration: underline dotted; }
+  th.thinfo { cursor: help; }
+  .infopop { position: absolute; z-index: 5; top: 3rem; left: 1rem; right: 1rem; background: #fff; border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,.16); padding: 1rem 1.2rem 1.1rem; font-size: .9rem; line-height: 1.5; color: var(--text-2); }
+  .infopop h5 { font-size: 1rem; color: var(--text); margin-bottom: .4rem; padding-right: 2rem; }
+  .infopop .formula { background: var(--soft); border-radius: 8px; padding: .45rem .7rem; font-weight: 500; color: var(--text); margin-bottom: .5rem; }
+  .infopop ul { padding-left: 1.1rem; margin-bottom: .5rem; } .infopop li { margin: .15rem 0; }
+  .infopop .hint-s { font-size: .8rem; color: var(--muted); }
+  @media (max-width: 700px) { .infopop { position: relative; top: 0; left: 0; right: 0; margin: 0 0 .7rem; box-shadow: none; border: 1px solid var(--line); } }
+  .x-small { position: absolute; top: .6rem; right: .6rem; border: 0; background: var(--soft); width: 1.8rem; height: 1.8rem; border-radius: 50%; cursor: pointer; font-size: 1.1rem; color: var(--text); }
   #tip { position: fixed; pointer-events: none; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px; padding: 6px 10px; font-size: 13px; display: none; z-index: 30; }
 
   /* ===== Kiosk / großer Bildschirm (z. B. FullHD-Display): alles auf einen Blick, kein Scrollen ===== */
@@ -287,9 +300,21 @@
       <div class="scroll"><table id="tblSilo"></table></div>
     </div>
     <div class="card panel" id="pMat">
-      <h3>Verbrauch · Material<small>Ø = letzte 7 Tage · Angaben in t</small></h3>
+      <h3><span style="display:flex;align-items:center;gap:.4rem">Verbrauch · Material <button class="info" data-info="reachInfo" title="Wie wird die Reichweite berechnet?">i</button></span><small>Ø = letzte 7 Tage · Angaben in t</small></h3>
+      <div class="infopop" id="reachInfo" hidden>
+        <button class="x-small" data-info-close title="Schließen">×</button>
+        <h5>Reichweite – so wird gerechnet</h5>
+        <p class="formula">Reichweite (Tage) = aktueller Bestand ÷ Ø-Tagesverbrauch</p>
+        <ul>
+          <li><b>Ø-Tagesverbrauch:</b> Entnahme der letzten 7 abgeschlossenen Produktionstage (Beginn Frühschicht), geteilt durch die Tage mit Daten. Der laufende Tag und Befüllungen zählen nicht.</li>
+          <li><b>Je Material:</b> Bestand und Ø-Verbrauch aller Silos mit diesem Material werden zusammengezählt.</li>
+          <li><b>Farben:</b> <span class="g">grün ≥ 3 Tage</span> · <span class="o">orange 1–3 Tage</span> · <span class="r">rot &lt; 1 Tag</span> · „–“ = noch keine Verbrauchsdaten.</li>
+        </ul>
+        <p class="hint-s">Gezählt wird in Kalendertagen. Tage ganz ohne Buchung (z. B. Wochenende ohne Produktion) fließen nicht in den Schnitt ein – der Wert entspricht dann dem Verbrauch eines Produktionstages und ist eher vorsichtig.</p>
+      </div>
+
       <div class="scroll"><table id="tblMat"></table></div>
-      <div class="note">Reichweite = Bestand ÷ Ø-Tagesverbrauch · <span class="g">≥ 3 Tage</span> · <span class="o">1–3 Tage</span> · <span class="r">&lt; 1 Tag</span></div>
+      <div class="note"><a class="infolink" data-info="reachInfo">Reichweite</a> = Bestand ÷ Ø-Tagesverbrauch · <span class="g">≥ 3 Tage</span> · <span class="o">1–3 Tage</span> · <span class="r">&lt; 1 Tag</span></div>
     </div>
     <div class="card panel" id="pBal">
       <h3><span style="display:flex;align-items:center;gap:.4rem">Tagesbilanz <button class="expand" id="balOpen" title="Groß anzeigen (Tag / Woche / Monat / Jahr)">⤢</button></span> <span class="legend"><span><i style="background:var(--cons)"></i>Verbrauch</span><span><i style="background:var(--fill)"></i>Befüllung</span></span></h3>
@@ -453,7 +478,7 @@
     set('.pct', nf1.format(s.percent) + '<u>%</u>');
     el.querySelector('.pct').style.color = siloStyle() !== 'classic' && status !== 'good' ? (status === 'critical' ? 'var(--critical)' : 'var(--warning)') : '';
     set('.tons', '<b>' + t(s.tons) + ' t</b>' + (s.capacity ? 'von ' + nf0.format(s.capacity) + ' t' : ''));
-    set('.meta', '<span>' + d.shiftNames[cur] + '<b>' + t(s.shifts[cur]) + ' t</b></span><span style="text-align:right">Reichweite' +
+    set('.meta', '<span>' + d.shiftNames[cur] + '<b>' + t(s.shifts[cur]) + ' t</b></span><span style="text-align:right" title="Bestand ÷ Ø-Tagesverbrauch der letzten 7 Produktionstage">Reichweite' +
       '<b class="' + reachCls(s.reach) + '">' + reachTxt(s.reach) + '</b></span>');
 
     var y = levelY(s.percent), empty = s.percent < 0.3, hw = halfWidthAt(y), style = siloStyle();
@@ -638,7 +663,7 @@
     var mt = { tons: 0, cs: 0, cd: 0, avg: 0 }, matShift = {};
     d.silos.forEach(function (s) { if (s.material) matShift[s.material] = (matShift[s.material] || 0) + s.shifts[cur]; });
     document.getElementById('tblMat').innerHTML =
-      '<thead><tr><th>Material</th><th class="p4" style="text-align:left">Silos</th><th>Bestand</th><th class="p2 cur">' + d.shiftNames[cur] + '</th><th>' + (d.isToday ? 'Heute' : 'Tag') + '</th><th class="p2">Ø/Tag</th><th>Reichweite</th></tr></thead><tbody>' +
+      '<thead><tr><th>Material</th><th class="p4" style="text-align:left">Silos</th><th>Bestand</th><th class="p2 cur">' + d.shiftNames[cur] + '</th><th>' + (d.isToday ? 'Heute' : 'Tag') + '</th><th class="p2" title="Ø-Entnahme je Tag, letzte 7 abgeschlossene Produktionstage">Ø/Tag</th><th class="thinfo" data-info="reachInfo" title="Bestand ÷ Ø-Tagesverbrauch – klicken für Details">Reichweite ⓘ</th></tr></thead><tbody>' +
       (mrows.length ? mrows.map(function (m) {
         m.consShift = matShift[m.material] || 0;
         mt.tons += m.tons; mt.cs += m.consShift; mt.cd += m.consDay; mt.avg += (m.avg7 || 0);
@@ -808,7 +833,7 @@
           [1, 2, 3].map(function (i) { return m.shiftNames[i] + ' <b>' + (m.avg['s' + i] == null ? '–' : t(m.avg['s' + i])) + '</b>'; }).join(' · ') + (m.avgDays ? ' · ' + m.avgDays + ' Tage' : '') + '</div></div>' +
         '<div class="mk"><div class="l">Befüllungen (' + rangeTxt[m.range] + ')</div><div class="v">' + m.fills.length + '<u>× · ' + t(fillSum) + ' t</u></div><div class="s">' +
           (m.fills.length ? 'Ø <b>' + t(fillSum / m.fills.length) + ' t</b>' + (avgGap ? ' · alle <b>' + (avgGap > 86400 ? nf1.format(avgGap / 86400) + ' Tage' : dur(avgGap)) + '</b>' : '') : 'keine im Zeitraum') + '</div></div>' +
-        '<div class="mk"><div class="l">Prognose (Ø-Verbrauch)</div><div class="v" style="font-size:1.25rem;padding:.35rem 0">' +
+        '<div class="mk" title="Bestand bzw. Abstand zur Warnschwelle ÷ Ø-Verbrauch (letzte 7 Tage im Mittel mit dem aktuellen Verbrauch nach Befüllungen). Kalenderzeit, Ruhetage nicht berücksichtigt."><div class="l">Prognose (Ø-Verbrauch) ⓘ</div><div class="v" style="font-size:1.25rem;padding:.35rem 0">' +
           (m.forecast.warn ? '<span class="o">Warnschwelle ' + dt(m.forecast.warn) + '</span>' : (m.forecast.empty ? '<span class="o">unter Warnschwelle</span>' : '–')) + '</div><div class="s">' +
           (m.forecast.empty ? 'leer ca. <b class="r">' + dt(m.forecast.empty) + '</b>' : 'zu wenig Verbrauchsdaten') + '</div></div>' +
       '</div>' +
@@ -1179,6 +1204,25 @@
     if (r) { mRange = +r.getAttribute('data-r'); loadSilo(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('open')) closeSilo(); });
+
+
+  // ---- Info-Erklärungen (ⓘ) ----
+  document.addEventListener('click', function (e) {
+    var open = e.target.closest('[data-info]'), close = e.target.closest('[data-info-close]');
+    var pops = document.querySelectorAll('.infopop');
+    if (open) {
+      var pop = document.getElementById(open.getAttribute('data-info')), show = pop.hidden;
+      pops.forEach(function (p) { p.hidden = true; });
+      pop.hidden = !show;
+      document.querySelectorAll('button.info').forEach(function (b) { b.classList.toggle('on', !pop.hidden && b.getAttribute('data-info') === pop.id); });
+      lastTouch = Date.now();
+      return;
+    }
+    if (close || !e.target.closest('.infopop')) {
+      pops.forEach(function (p) { p.hidden = true; });
+      document.querySelectorAll('button.info').forEach(function (b) { b.classList.remove('on'); });
+    }
+  });
 
   // Schicht wählen
   document.getElementById('shiftseg').addEventListener('click', function (e) {
